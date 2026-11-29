@@ -71,7 +71,7 @@ export function AddDialog({
 		setStart(true);
 		setAccountId((cur) => (cur === "auto" || accounts.some((a) => a.id === cur) ? cur : "auto"));
 		setTimeout(() => textRef.current?.focus(), 50);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
 	}, [open]);
 
 	// "Open with" while the dialog is already open: add to what's there.
@@ -84,7 +84,7 @@ export function AddDialog({
 		}
 		if (prefill.files?.length) setFiles((f) => dedupe([...f, ...prefill.files!]));
 		if (prefill.tab) setTab(prefill.tab);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// eslint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies
 	}, [prefill]);
 
 	const magnetLines = useMemo(() => lines(magnets), [magnets]);
