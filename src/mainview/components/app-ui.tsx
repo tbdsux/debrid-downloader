@@ -142,6 +142,12 @@ export function ToolSep() {
 	return <div className="mx-1 h-5 w-px shrink-0 bg-border" />;
 }
 
+// Labels default to "main"/"account 2", so pickers also show a username prefix to tell accounts apart.
+function accountName(a: AccountPublic) {
+	if (!a.username) return a.label;
+	return `${a.label} · ${a.username.length > 8 ? `${a.username.slice(0, 8)}…` : a.username}`;
+}
+
 /** Account select used in the Add dialog and Cloud header. */
 export function AccountSelect({
 	accounts,
@@ -158,8 +164,11 @@ export function AccountSelect({
 }) {
 	const def = accounts.find((a) => a.isDefault);
 	const items = [
-		...(allowAuto ? [{ value: "auto", label: `Auto${def ? ` (${def.label})` : ""}` }] : []),
-		...accounts.map((a) => ({ value: a.id, label: `${PROVIDERS[a.provider].short} · ${a.label}` })),
+		...(allowAuto ? [{ value: "auto", label: `Auto${def ? ` (${accountName(def)})` : ""}` }] : []),
+		...accounts.map((a) => ({
+			value: a.id,
+			label: `${PROVIDERS[a.provider].short} · ${accountName(a)}`,
+		})),
 	];
 	return (
 		<Select items={items} value={value} onValueChange={(v) => v && onChange(v)}>
@@ -176,7 +185,9 @@ export function AccountSelect({
 									A
 								</span>
 								Auto
-								{def && <span className="text-muted-foreground">— default: {def.label}</span>}
+								{def && (
+									<span className="text-muted-foreground">— default: {accountName(def)}</span>
+								)}
 							</span>
 						</SelectItem>
 					</SelectGroup>
