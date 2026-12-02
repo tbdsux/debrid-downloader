@@ -42,7 +42,7 @@ import type {
 } from "../../../shared/rpc-schema";
 
 export const GRID =
-	"grid grid-cols-[32px_minmax(200px,1fr)_80px_minmax(120px,170px)_minmax(130px,180px)_84px_64px_minmax(96px,140px)] items-center";
+	"grid grid-cols-[32px_minmax(200px,1fr)_80px_minmax(120px,170px)_minmax(130px,180px)_84px_80px_minmax(96px,140px)] items-center";
 
 const KIND_ICON: Record<JobKind, typeof FileIcon> = {
 	magnet: MagnetIcon,
@@ -171,7 +171,7 @@ export const JobRow = memo(function JobRow({
 					</span>
 				)}
 			</div>
-			<div className="px-2 text-right text-muted-foreground tabular-nums">
+			<div className="truncate px-2 text-right text-muted-foreground tabular-nums">
 				{bytes(job.bytesTotal)}
 			</div>
 			<div className="flex items-center gap-2 px-2">
@@ -194,14 +194,14 @@ export const JobRow = memo(function JobRow({
 					</span>
 				)}
 			</div>
-			<div className="px-2 text-right tabular-nums">
+			<div className="truncate px-2 text-right tabular-nums">
 				{isRemote ? (
 					<span className="text-[11.5px] text-muted-foreground">{speed(job.remote?.speed)}</span>
 				) : (
 					speed(job.speed)
 				)}
 			</div>
-			<div className="px-2 text-right text-muted-foreground tabular-nums">
+			<div className="truncate px-2 text-right text-muted-foreground tabular-nums">
 				{job.status === "downloading" ? eta(job.bytesTotal - job.bytesDone, job.speed) : ""}
 			</div>
 			<div className="min-w-0 px-2 text-[12.5px]">
@@ -271,7 +271,7 @@ export const TaskRow = memo(function TaskRow({
 					</span>
 				)}
 			</div>
-			<div className="px-2 text-right text-muted-foreground tabular-nums">
+			<div className="truncate px-2 text-right text-muted-foreground tabular-nums">
 				{bytes(task.bytesTotal)}
 			</div>
 			<div className="flex items-center gap-2 px-2">
@@ -283,8 +283,8 @@ export const TaskRow = memo(function TaskRow({
 			<div className={cn("truncate px-2", TASK_TONE[task.status])} title={task.error}>
 				{label}
 			</div>
-			<div className="px-2 text-right tabular-nums">{speed(task.speed)}</div>
-			<div className="px-2 text-right text-muted-foreground tabular-nums">
+			<div className="truncate px-2 text-right tabular-nums">{speed(task.speed)}</div>
+			<div className="truncate px-2 text-right text-muted-foreground tabular-nums">
 				{task.status === "active" ? eta(task.bytesTotal - task.bytesDone, task.speed) : ""}
 			</div>
 			<div className="flex items-center gap-0.5 px-2 opacity-0 transition-opacity group-hover:opacity-100">
