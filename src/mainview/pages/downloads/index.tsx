@@ -51,7 +51,7 @@ import { tabFor, useOpenAdd } from "@/lib/add-dialog-context";
 import { errText, rpc } from "@/lib/rpc";
 import { mod, shift } from "@/lib/platform";
 import type { JobAction, JobPublic, JobStatus } from "../../../shared/rpc-schema";
-import { HeaderRow, JobRow, TaskRow } from "./rows";
+import { HeaderRow, JobRow, TaskRow, useColumnWidths } from "./rows";
 
 // ---------------------------------------------------------------- filters
 
@@ -282,6 +282,7 @@ export default function DownloadsPage() {
 	// ------------------------------------------------------------ keyboard / paste / drop
 
 	const listRef = useRef<HTMLDivElement>(null);
+	const cols = useColumnWidths();
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			const t = e.target as HTMLElement;
@@ -571,8 +572,10 @@ export default function DownloadsPage() {
 				<ContextMenu>
 					<ContextMenuTrigger className="flex min-h-0 flex-1 flex-col">
 						<div ref={listRef} className="min-h-0 flex-1 overflow-auto outline-none" tabIndex={-1}>
-							<div className="min-w-[860px]">
+							<div style={cols.style}>
 								<HeaderRow
+									widths={cols.widths}
+									onResize={cols.resize}
 									allSelected={allSelected}
 									someSelected={selected.size > 0}
 									onToggleAll={() =>

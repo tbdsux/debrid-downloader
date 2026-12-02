@@ -1,6 +1,15 @@
 // Row renderers for the downloads list (job rows + expandable file rows).
 // A CSS grid (not <table>) so rows can be virtualized and share one context menu.
-import { memo, type MouseEvent } from "react";
+import {
+	memo,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	type CSSProperties,
+	type MouseEvent,
+	type ReactNode,
+} from "react";
 import {
 	AlertCircleIcon,
 	CheckCircle2Icon,
@@ -41,8 +50,114 @@ import type {
 	TaskStatus,
 } from "../../../shared/rpc-schema";
 
-export const GRID =
-	"grid grid-cols-[32px_minmax(200px,1fr)_80px_minmax(120px,170px)_minmax(130px,180px)_84px_80px_minmax(96px,140px)] items-center";
+// Column template comes from --cols, set on the list wrapper by useColumnWidths().
+export const GRID = "grid grid-cols-(--cols) items-center";
+
+type ColKey = "name" | "size" | "progress" | "status" | "speed" | "eta" | "account";
+const DEFAULT_WIDTHS: Record<ColKey, number> = {
+	name: 200,
+	size: 80,
+	progress: 140,
+	status: 150,
+	speed: 84,
+	eta: 80,
+	account: 110,
+};
+const WIDTHS_KEY = "downloads.columns";
+
+/** User-resizable column widths, remembered per machine. Name fills leftover space. */
+export function useColumnWidths() {
+	const [widths, setWidths] = useState<Record<ColKey, number>>(() => {
+		try {
+			return { ...DEFAULT_WIDTHS, ...JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "{}") };
+		} catch {
+			return DEFAULT_WIDTHS;
+		}
+	});
+	useEffect(() => {
+		try {
+			localStorage.setItem(WIDTHS_KEY, JSON.stringify(widths));
+		} catch {
+			/* storage unavailable */
+		}
+	}, [widths]);
+	const resize = useCallback((key: ColKey, width: number) => {
+		const w = Math.max(key === "name" ? 120 : 48, Math.round(width));
+		setWidths((p) => (p[key] === w ? p : { ...p, [key]: w }));
+	}, []);
+	const w = widths;
+	const style = {
+		"--cols": `32px minmax(${w.name}px,1fr) ${w.size}px ${w.progress}px ${w.status}px ${w.speed}px ${w.eta}px ${w.account}px`,
+		minWidth: 32 + Object.values(w).reduce((a, b) => a + b, 0),
+	} as CSSProperties;
+	return { widths, resize, style };
+}
+
+function ResizeHandle({
+	label,
+	width,
+	defaultWidth,
+	onResize,
+}: {
+	label: string;
+	width: number;
+	defaultWidth: number;
+	onResize: (width: number) => void;
+}) {
+	const drag = useRef<{ x: number; w: number } | null>(null);
+	return (
+		<div
+			role="separator"
+			aria-orientation="vertical"
+			aria-label={`Resize ${label} column`}
+			aria-valuenow={width}
+			tabIndex={0}
+			onPointerDown={(e) => {
+				e.preventDefault();
+				e.currentTarget.setPointerCapture(e.pointerId);
+				drag.current = { x: e.clientX, w: e.currentTarget.parentElement!.offsetWidth };
+			}}
+			onPointerMove={(e) => {
+				if (drag.current) onResize(drag.current.w + e.clientX - drag.current.x);
+			}}
+			onLostPointerCapture={() => (drag.current = null)}
+			onDoubleClick={() => onResize(defaultWidth)}
+			onKeyDown={(e) => {
+				const step = e.key === "ArrowRight" ? 8 : e.key === "ArrowLeft" ? -8 : 0;
+				if (!step) return;
+				e.preventDefault();
+				onResize(e.currentTarget.parentElement!.offsetWidth + step);
+			}}
+			className="absolute inset-y-0 right-0 w-2 cursor-col-resize outline-none before:absolute before:inset-y-2 before:right-0 before:w-px before:bg-border hover:before:bg-primary focus-visible:before:bg-primary"
+		/>
+	);
+}
+
+function Head({
+	col,
+	label,
+	widths,
+	onResize,
+	className,
+}: {
+	col: ColKey;
+	label: ReactNode;
+	widths: Record<ColKey, number>;
+	onResize: (key: ColKey, width: number) => void;
+	className?: string;
+}) {
+	return (
+		<div className={cn("relative truncate px-2", className)}>
+			{label}
+			<ResizeHandle
+				label={col}
+				width={widths[col]}
+				defaultWidth={DEFAULT_WIDTHS[col]}
+				onResize={(w) => onResize(col, w)}
+			/>
+		</div>
+	);
+}
 
 const KIND_ICON: Record<JobKind, typeof FileIcon> = {
 	magnet: MagnetIcon,
@@ -66,11 +181,16 @@ export function HeaderRow({
 	allSelected,
 	someSelected,
 	onToggleAll,
+	widths,
+	onResize,
 }: {
 	allSelected: boolean;
 	someSelected: boolean;
 	onToggleAll: () => void;
+	widths: Record<ColKey, number>;
+	onResize: (key: ColKey, width: number) => void;
 }) {
+	const head = { widths, onResize };
 	return (
 		<div
 			className={cn(
@@ -86,13 +206,13 @@ export function HeaderRow({
 					aria-label="Select all"
 				/>
 			</div>
-			<div className="px-2">Name</div>
-			<div className="px-2 text-right">Size</div>
-			<div className="px-2">Progress</div>
-			<div className="px-2">Status</div>
-			<div className="px-2 text-right">Speed</div>
-			<div className="px-2 text-right">ETA</div>
-			<div className="px-2">Account</div>
+			<Head col="name" label="Name" {...head} />
+			<Head col="size" label="Size" className="text-right" {...head} />
+			<Head col="progress" label="Progress" {...head} />
+			<Head col="status" label="Status" {...head} />
+			<Head col="speed" label="Speed" className="text-right" {...head} />
+			<Head col="eta" label="ETA" className="text-right" {...head} />
+			<Head col="account" label="Account" {...head} />
 		</div>
 	);
 }
